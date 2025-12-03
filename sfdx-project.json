@@ -1,0 +1,11 @@
+{
+  "packageDirectories": [
+    {
+      "path": "force-app",
+      "default": true
+    }
+  ],
+  "namespace": "",
+  "sfdcLoginUrl": "https://orgfarm-24d9e7ae97-dev-ed.develop.my.salesforce.com",
+  "sourceApiVersion": "58.0"
+}

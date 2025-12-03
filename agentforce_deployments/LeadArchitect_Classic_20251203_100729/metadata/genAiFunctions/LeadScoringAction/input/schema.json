@@ -1,0 +1,35 @@
+{
+    "unevaluatedProperties": false,
+    "properties": {
+        "leadId": {
+            "title": "leadId",
+            "description": "The Lead record ID",
+            "lightning:type": "lightning__textType",
+            "$ref": "sfdc:propertyType/lightning__textType",
+            "lightning:isPII": false,
+            "copilotAction:isUserInput": false
+        },
+        "score": {
+            "title": "score",
+            "description": "The lead score (0-100)",
+            "lightning:type": "lightning__textType",
+            "$ref": "sfdc:propertyType/lightning__textType",
+            "lightning:isPII": false,
+            "copilotAction:isUserInput": false
+        },
+        "nextStep": {
+            "title": "nextStep",
+            "description": "The next step for the lead",
+            "lightning:type": "lightning__textType",
+            "$ref": "sfdc:propertyType/lightning__textType",
+            "lightning:isPII": false,
+            "copilotAction:isUserInput": false
+        }
+    },
+    "lightning:type": "lightning__objectType",
+    "required": [
+        "leadId",
+        "score",
+        "nextStep"
+    ]
+}

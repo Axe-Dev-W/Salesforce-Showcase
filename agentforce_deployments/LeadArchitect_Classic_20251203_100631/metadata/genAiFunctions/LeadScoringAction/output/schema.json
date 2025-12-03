@@ -1,0 +1,15 @@
+{
+    "unevaluatedProperties": false,
+    "properties": {
+        "success": {
+            "title": "success",
+            "description": "Whether the update was successful",
+            "lightning:type": "lightning__textType",
+            "$ref": "sfdc:propertyType/lightning__textType",
+            "lightning:isPII": false,
+            "copilotAction:isDisplayable": true,
+            "copilotAction:isUsedByPlanner": true
+        }
+    },
+    "lightning:type": "lightning__objectType"
+}

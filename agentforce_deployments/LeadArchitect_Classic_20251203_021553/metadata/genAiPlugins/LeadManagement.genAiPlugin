@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPlugin xmlns="http://soap.sforce.com/2006/04/metadata" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <description>Handles lead scoring, qualification, and routing logic based on CRM data.</description>
+    <developerName>LeadManagement</developerName>
+    <language>en_US</language>
+    <masterLabel>LeadManagement</masterLabel>
+    <pluginType>Topic</pluginType>
+    <scope>Lead</scope>
+    <genAiPluginInstructions>
+        <description>Analyze the Lead's 'Description' and 'Notes' for sentiment and intent.</description>
+        <developerName>Instruction1</developerName>
+        <language xsi:nil="true"/>
+        <masterLabel>Instruction 1</masterLabel>
+    </genAiPluginInstructions>
+    <genAiPluginInstructions>
+        <description>Evaluate the 'Industry' and 'Title' fields against the Ideal Customer Profile (ICP).</description>
+        <developerName>Instruction2</developerName>
+        <language xsi:nil="true"/>
+        <masterLabel>Instruction 2</masterLabel>
+    </genAiPluginInstructions>
+    <genAiPluginInstructions>
+        <description>Assign a score between 0 and 100 based on fit and engagement.</description>
+        <developerName>Instruction3</developerName>
+        <language xsi:nil="true"/>
+        <masterLabel>Instruction 3</masterLabel>
+    </genAiPluginInstructions>
+    <genAiPluginInstructions>
+        <description>Determine the 'Next Best Action' (e.g., Call, Email, Nurture).</description>
+        <developerName>Instruction4</developerName>
+        <language xsi:nil="true"/>
+        <masterLabel>Instruction 4</masterLabel>
+    </genAiPluginInstructions>
+    <genAiPluginInstructions>
+        <description>Use the 'LeadScoringAction' tool to update the Lead record with the calculated Score and Status.</description>
+        <developerName>Instruction5</developerName>
+        <language xsi:nil="true"/>
+        <masterLabel>Instruction 5</masterLabel>
+    </genAiPluginInstructions>
+</GenAiPlugin>
