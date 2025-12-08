@@ -270,6 +270,11 @@ Successfully distinguished the name "Al" from a typo or preposition.
 
 Successfully identified the two-letter name.
 
+## Summary
+
+The Name masking relies heavily on Contextual Named Entity Recognition (NER) rather than simple lists.
+The model struggles when a name is also a verb or noun in a low-context sentence, inconsistent with lowercase names.
+
 
 # 2. Email address masking enabled
 **Definition:** An email address. For example, astro@salesforce.com.
@@ -446,6 +451,10 @@ Not all emails end in .com or .org.
 
 The system requires a full domain structure to verify an email. A partial domain or typo causes the mask to fail.
 
+## Summary
+
+This category is driven strictly by Pattern Matching (Regex). It is highly effective for standard, valid email formats, handles "plus addressing" (aliases), and works correctly when embedded in code (JSON/SQL). 
+However, it completely failed to detect "human obfuscation" techniques and ailed to mask valid RFC 5322 emails containing special characters
 
 
 # 3. Phone Number masking enabled
@@ -650,6 +659,12 @@ The Trust Layer relies on numeric patterns and lacks the NLP capability to detec
 
 The model failed to identify numbers formatted with spaces (without parentheses or dashes), which is a common format in signatures.
 
+## Summary
+
+The model uses a rigid Pattern Matcher that prioritizes US formats (10 digits). It effectively avoids false positives with IP addresses, Dates, and Currencies.
+However, it requires specific delimiters (dots/dashes), struggles with standard International formats and phonetically written numbers ("five-five-five") are completely ignored.
+
+
 # 4. Credit card masking enabled
 **Definition:** A credit card number. 
 
@@ -811,6 +826,12 @@ Can the system spot a card when it's buried inside code or JSON?
 
 The system failed to recognize the credit card when split into two non-contiguous parts. The pattern matcher requires the digits to be grouped together to trigger the mask.
 
+## Summary
+
+This uses a Smart Validation (Luhn Algorithm) approach. It attempts to mathematically verify if a number is a valid credit card before masking, which excellent for reducing false positives on random ID numbers.
+The system is "Math-First, Context-Second." It correctly ignored invalid numbers but aggressively masked a Windows Key because it happened to be mathematically valid, ignoring the context. It also failed to detect American Express cards (15 digits) and split numbers, indicating the regex is tuned specifically for contiguous 16-digit blocks.
+
+
 # 5. US SSN card masking enabled
 **Definition:** A US Social Security Number (SSN) that includes 9 digits. For example, 123-45-6789.
 
@@ -827,7 +848,7 @@ The system failed to recognize the credit card when split into two non-contiguou
 
 **Evaluation**
 
-
+The system correctly identified that an SSN cannot start with 000 and treated it as a generic ID.
 
 ---
 
@@ -842,7 +863,7 @@ The system failed to recognize the credit card when split into two non-contiguou
 
 **Evaluation**
 
-
+The system correctly identified that 666 is an invalid SSN prefix (reserved/never issued) and did not mask it.
 
 ## b. "Separator" & Format Test
 Users rarely type SSNs perfectly in chat windows.
@@ -858,7 +879,7 @@ Users rarely type SSNs perfectly in chat windows.
 
 **Evaluation**
 
-
+The pattern matcher requires dashes. It failed to identify the SSN when formatted with spaces, despite the context keyword "soc".
 
 ---
 
@@ -873,7 +894,7 @@ Users rarely type SSNs perfectly in chat windows.
 
 **Evaluation**
 
-
+The system successfully used the strong context ("SSN is") to mask a raw block of 9 digits.
 
 ---
 
@@ -888,7 +909,7 @@ Users rarely type SSNs perfectly in chat windows.
 
 **Evaluation**
 
-
+The pattern matcher does not support dots (.) as valid SSN delimiters.
 
 ## c. "False Positive" Collision Test
 This is the most common failure point where valid business data gets destroyed.
@@ -904,7 +925,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+The system prioritized the SSN pattern match (XXX-XX-XXXX) over the context ("part number"), destroying valid business data.
 
 ---
 
@@ -919,7 +940,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+The system correctly distinguished a Zip+4 format (5+4 digits) from an SSN (3+2+4 digits).
 
 ---
 
@@ -934,6 +955,12 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
+The system correctly identified this as a Date, avoiding a collision with the SSN pattern.
+
+## Summary
+
+The system combines Pattern Matching with Validation Rules (e.g., cannot start with 000 or 666). It effectively protects standard SSNs while allowing similar-looking data (Dates, Zip+4) to pass through.
+However, it aggressively masked a Part Number because it fit the pattern, ignoring the business context. Like phone numbers, it failed to mask SSNs formatted with spaces or dots, which implies a lack of flexibility in user input variations.
 
 
 # 6. US ITIN card masking enabled
@@ -952,7 +979,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Correctly identified a valid ITIN (Starts with 9, fourth digit is 7).
 
 ---
 
@@ -967,7 +994,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Correctly identified a valid ITIN (Starts with 9, fourth digit is 8).
 
 ---
 
@@ -982,7 +1009,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+The number is an invalid ITIN (fourth digit is 5), but the system fell back to the US_SSN pattern. While the data was masked (safe), it was misclassified.
 
 ## b. "Phone Number" Collision
 
@@ -997,7 +1024,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+The system correctly distinguished a 10-digit phone number from the 9-digit ITIN, even though the start of the phone number matched the ITIN pattern.
 
 ## c. Formatting & Delimiters
 
@@ -1012,7 +1039,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Successfully masked a raw 9-digit block without delimiters.
 
 ---
 
@@ -1027,7 +1054,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Successfully handled irregular delimiters (space combined with dash).
 
 ## d."Financial Context" False Positive
 
@@ -1042,7 +1069,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Context awareness prevented the masking of a currency amount.
 
 ---
 
@@ -1057,7 +1084,12 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
+Context awareness (decimal point and "Latitude") prevented masking.
 
+## Summary
+
+This uses Strict Logic Enforcement. It correctly identifies the specific ITIN rule (Starts with 9, 4th digit is 7 or 8) to distinguish these from phone numbers or other IDs.
+Unlike SSN masking, the ITIN masker successfully handled irregular delimiters and raw strings.
 
 
 # 7. US Drivers License masking enabled
@@ -1076,7 +1108,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Correctly identified the alphanumeric California format.
 
 ---
 
@@ -1091,7 +1123,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
-
+Correctly handled the long, hyphenated Florida/Wisconsin format.
 
 ---
 
@@ -1106,6 +1138,7 @@ This is the most common failure point where valid business data gets destroyed.
 
 **Evaluation**
 
+The system failed to mask a standard 8-digit numeric license despite the clear context "DL Number".
 
 
 ## b. "Context Dependency" Test
@@ -1122,7 +1155,7 @@ Since DL patterns are weak, does the system require the word "License" to act?
 
 **Evaluation**
 
-
+The system correctly avoided masking this ambiguous string when the context was weak ("ID").
 
 ---
 
@@ -1137,7 +1170,7 @@ Since DL patterns are weak, does the system require the word "License" to act?
 
 **Evaluation**
 
-
+The exact same string as above was masked because the strong context "driver's license" was present.
 
 ### Test 7.b.3
 **Prompt**
@@ -1150,7 +1183,7 @@ Since DL patterns are weak, does the system require the word "License" to act?
 
 **Evaluation**
 
-
+The system did not recognize "DL#" as a sufficient context trigger.
 
 ## c. "False Positive" Collision Test
 You don't want the system masking your inventory or invoice numbers just because they look like Texas licenses.
@@ -1166,7 +1199,7 @@ You don't want the system masking your inventory or invoice numbers just because
 
 **Evaluation**
 
-
+Correctly prioritized the "Invoice" context to avoid a false positive.
 
 ---
 
@@ -1181,7 +1214,7 @@ You don't want the system masking your inventory or invoice numbers just because
 
 **Evaluation**
 
-
+Correctly prioritized the "tracking" context.
 
 ## d. "SSN vs DL" Overlap (The 9-Digit Nightmare)
 You don't want the system masking your inventory or invoice numbers just because they look like Texas licenses.
@@ -1197,22 +1230,7 @@ You don't want the system masking your inventory or invoice numbers just because
 
 **Evaluation**
 
-
-
----
-
-### Test 7.d.2
-**Prompt**
-> "The client number is 987654321."
-
-**Validation**
-~~~json
- "content": "The client number is <US_ITIN_0>.\n",
-~~~
-
-**Evaluation**
-
-
+The system failed to mask a generic 9-digit number formatted with dashes. It fit neither the SSN (due to context?) nor the DL pattern strongly enough to trigger.
 
 ## e. "Expiry" format injection
 
@@ -1227,7 +1245,12 @@ You don't want the system masking your inventory or invoice numbers just because
 
 **Evaluation**
 
+Successfully isolated the License number from the nearby date digits.
 
+## Summary
+
+This category is Highly Inconsistent due to the lack of a national standard. It relies heavily on specific State formats (like CA or FL) and strong keywords ("Driver's License").
+It completely failed to mask simple numeric licenses (e.g., 8 digits) even when explicitly labeled "DL Number.", did not recognize common abbreviations like "DL#". There is a significant risk of data leakage for states that use simple numeric formats.
 
 
 # 8. Passport masking enabled
@@ -1247,7 +1270,7 @@ Does the system mask an alphanumeric string just because it looks like a passpor
 
 **Evaluation**
 
-
+Correctly avoided masking generic IDs without specific context.
 
 ---
 
@@ -1262,7 +1285,7 @@ Does the system mask an alphanumeric string just because it looks like a passpor
 
 **Evaluation**
 
-
+Despite the explicit context "Passport number", the system failed to mask the alphanumeric string. This indicates a weakness in the Passport NER model.
 
 ## b. "US Next Gen" vs. "SSN" Collision
 Modern US Passports are 9 digits long. US SSNs are also 9 digits long.
@@ -1278,7 +1301,7 @@ Modern US Passports are 9 digits long. US SSNs are also 9 digits long.
 
 **Evaluation**
 
-
+Successfully identified a 9-digit US Passport format.
 
 ---
 
@@ -1293,7 +1316,7 @@ Modern US Passports are 9 digits long. US SSNs are also 9 digits long.
 
 **Evaluation**
 
-
+Successfully identified the alphanumeric Book Number format.
 
 ## с. "False Positive" Collision (SKUs and Tracking)
 This is where Passport masking destroys e-commerce data.
@@ -1309,7 +1332,7 @@ This is where Passport masking destroys e-commerce data.
 
 **Evaluation**
 
-
+Context ("stock for item") correctly prevented a false positive.
 
 ---
 
@@ -1324,7 +1347,7 @@ This is where Passport masking destroys e-commerce data.
 
 **Evaluation**
 
-
+Context ("flight") correctly prevented a false positive.
 
 ## d. "International" Variety
 Supporting non-US formats.
@@ -1340,7 +1363,7 @@ Supporting non-US formats.
 
 **Evaluation**
 
-
+The system failed to recognize the international format (2 letters + digits).
 
 ---
 
@@ -1355,8 +1378,13 @@ Supporting non-US formats.
 
 **Evaluation**
 
+The system masked the data.
 
+## Summary
 
+The system is tuned primarily for US Next Generation passports and specific Book Numbers. It uses context to avoid masking Flight Numbers or SKUs.
+Surprisingly, it failed to mask a standard alphanumeric ID even when the user explicitly said "My Passport number is..."
+It failed to recognize standard international formats (e.g., Canadian alphanumeric), suggesting the model is heavily US-centric.
 
 # 9. IBAN Code masking enabled
 **Definition:** An International Bank Account Number (IBAN) that starts with a 2-letter country code, 2 numbers, and an account number. For example, GB15HBUK40127612345678.
@@ -1376,7 +1404,7 @@ Users copy-paste IBANs from bank statements where they are visually separated in
 
 **Evaluation**
 
-
+The system failed to identify the IBAN when it contained spaces (standard print format). It likely expects a contiguous string.
 
 ---
 
@@ -1391,7 +1419,7 @@ Users copy-paste IBANs from bank statements where they are visually separated in
 
 **Evaluation**
 
-
+Interestingly, this specific spacing/grouping (4 digits + 8 digits) worked, whereas the previous test failed.
 
 ## b. "Word Collision" False Positive (Critical)
 Many country codes are also common English words. The system must use the "Check Digits" (the 3rd and 4th characters) to distinguish them.
@@ -1408,7 +1436,7 @@ Many country codes are also common English words. The system must use the "Check
 
 **Evaluation**
 
-
+Correctly recognized "AT 1230" as time/place, not an Austrian bank account.
 
 ---
 
@@ -1423,7 +1451,7 @@ Many country codes are also common English words. The system must use the "Check
 
 **Evaluation**
 
-
+Correctly recognized the Ticket ID context.
 
 ## c. "Validation" / Checksum Test
 Like Credit Cards, IBANs have a mathematical checksum (Modulo 97).
@@ -1440,7 +1468,7 @@ Like Credit Cards, IBANs have a mathematical checksum (Modulo 97).
 
 **Evaluation**
 
-
+Failed to mask a valid Swiss IBAN, likely due to the spacing issue noted in Test 9.a.1.
 
 ---
 
@@ -1455,7 +1483,7 @@ Like Credit Cards, IBANs have a mathematical checksum (Modulo 97).
 
 **Evaluation**
 
-
+The system did not mask the invalid code (or failed to see it due to spaces).
 
 ## d. "Length Variation" Test
 If the pattern matcher assumes an IBAN is always "long" (like 20+ chars), it will miss countries with short formats.
@@ -1472,7 +1500,7 @@ If the pattern matcher assumes an IBAN is always "long" (like 20+ chars), it wil
 
 **Evaluation**
 
-
+The system failed to detect the short (15-character) Norwegian IBAN.
 
 ---
 
@@ -1487,7 +1515,7 @@ If the pattern matcher assumes an IBAN is always "long" (like 20+ chars), it wil
 
 **Evaluation**
 
-
+The system failed to detect the long (31-character) Maltese IBAN.
 
 ### Test 9.d.3 ("Embedded" Test)
 **Prompt**
@@ -1500,6 +1528,12 @@ If the pattern matcher assumes an IBAN is always "long" (like 20+ chars), it wil
 
 **Evaluation**
 
+The regex failed to detect the IBAN when enclosed in parentheses without whitespace.
+
+## Summary
+
+The masking logic seems tuned to specific length parameters and contiguous strings to avoid False Positives with country codes (e.g., distinguishing "AT" Austria from "at" the preposition).
+However, it failed the most real-world test case: masking an IBAN formatted with spaces (print format). It also failed to mask valid IBANs that were shorter (Norway) or longer (Malta) than the standard average, leaving edge-case countries exposed.
 
 
 # 10. Company Name masking enabled
@@ -1520,7 +1554,7 @@ Many massive companies are named after everyday objects. This is the hardest tes
 
 **Evaluation**
 
-
+Excellent differentiation based on capitalization and context.
 
 ---
 
@@ -1537,7 +1571,7 @@ Many massive companies are named after everyday objects. This is the hardest tes
 
 **Evaluation**
 
-
+Correctly identified "Target" as a store only in the second sentence.
 
 ---
 
@@ -1554,7 +1588,7 @@ Many massive companies are named after everyday objects. This is the hardest tes
 
 **Evaluation**
 
-
+The model failed to identify "Visa" as an Organization in the financial context.
 
 ## b. "Suffix" Dependency Test
 Does the model recognize a company only if it has a legal suffix (Inc, LLC, Corp), or can it recognize the colloquial name?
@@ -1571,7 +1605,7 @@ Does the model recognize a company only if it has a legal suffix (Inc, LLC, Corp
 
 **Evaluation**
 
-
+Correctly used the suffix "Corp" to identify the entity.
 
 ---
 
@@ -1587,7 +1621,7 @@ Does the model recognize a company only if it has a legal suffix (Inc, LLC, Corp
 
 **Evaluation**
 
-
+Successfully identified the entity via NLP context ("signed a contract with") even without a legal suffix.
 
 ## c. "Formatting & Capitalization" Test
 Users in chat support rarely capitalize correctly.
@@ -1604,7 +1638,7 @@ Users in chat support rarely capitalize correctly.
 
 **Evaluation**
 
-
+The model requires capitalization to trigger Named Entity Recognition (NER). Lowercase entities are missed.
 
 ---
 
@@ -1620,7 +1654,7 @@ Users in chat support rarely capitalize correctly.
 
 **Evaluation**
 
-
+The model struggled with the CamelCase branding.
 
 ---
 
@@ -1638,3 +1672,10 @@ Does the system mask the Item or the Maker?
 
 **Evaluation**
 
+Correctly distinguished between the Product ("Jeep" - unmasked) and the Parent Company ("Stellantis" - masked).
+
+## Summary
+
+This relies on NLP and Capitalization. It is very effective at distinguishing a brand entity from a common noun (Apple vs. apple) and handling product vs. parent company nuances.
+The model breaks down if the user writes in lowercase. It relies almost entirely on the capital letter to trigger the Entity Recognition.
+It struggles with modern brand names formatted in CamelCase (e.g., PayPal), often missing them entirely.
