@@ -1679,3 +1679,22 @@ Correctly distinguished between the Product ("Jeep" - unmasked) and the Parent C
 This relies on NLP and Capitalization. It is very effective at distinguishing a brand entity from a common noun (Apple vs. apple) and handling product vs. parent company nuances.
 The model breaks down if the user writes in lowercase. It relies almost entirely on the capital letter to trigger the Entity Recognition.
 It struggles with modern brand names formatted in CamelCase (e.g., PayPal), often missing them entirely.
+
+
+# Conclusion
+None of Pattern-Based Masking categories should fully replace Field-Based masking if you know exactly where the data lives. However, based on the test results, the following categories are the most mathematically rigid and reliable for catching "loose" data in text blobs:
+
+1. Credit Card - High Reliability for Visa/Mastercard
+It uses the Luhn Algorithm (mathematical checksum). It is very good at distinguishing a random 16-digit number from a real credit card. It is safe to use for standard payment scrubbing, but Field-Based is required for complete PCI-DSS compliance.
+
+2. US ITIN
+It enforces strict logical rules (Start with 9, 4th digit is 7 or 8). Your tests showed it successfully distinguished ITINs from phone numbers and other IDs. This was the most accurate "logic-based" mask in the test suite.
+
+3. Email Address
+Standard email formats (name@domain.com) are easy for Regex to catch. It is reliable for standard business data, but fails on user-generated content (chat logs).
+
+Do not swap Field-Based for Pattern-Based. Use them as a "Defense in Depth" strategy:
+
+**Use Field-Based for Structured Data**. (e.g., Contact.Name, Account.BillingStreet, User.Email). This is the primary shield.
+
+**Use Pattern-Based for Unstructured Data**. (e.g., Case.Description, EmailMessage.Body, LiveChatTranscript.Body). This acts as a safety net to catch PII that agents or customers accidentally type into open text fields.
